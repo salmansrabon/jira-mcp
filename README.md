@@ -1,0 +1,77 @@
+# Jira MCP
+
+A [Model Context Protocol (MCP)](https://modelcontextprotocol.io) server that lets Claude fetch Jira ticket details directly from your Jira instance.
+
+## Prerequisites
+
+- [Node.js](https://nodejs.org) v18 or later
+- A Jira Cloud account with API access
+- [Claude Code](https://claude.ai/code) CLI installed
+
+## Setup
+
+### 1. Clone and install dependencies
+
+```bash
+git clone https://github.com/salmansrabon/jira-mcp.git ~/jira-mcp
+cd ~/jira-mcp
+npm install
+```
+
+### 2. Configure environment variables
+
+Create a `.env` file in the project root:
+
+```env
+JIRA_BASE_URL=https://your-domain.atlassian.net
+JIRA_EMAIL=your-email@example.com
+JIRA_API_TOKEN=your_jira_api_token
+```
+
+| Variable         | Description                                                                 |
+|------------------|-----------------------------------------------------------------------------|
+| `JIRA_BASE_URL`  | Your Jira Cloud base URL (e.g. `https://mycompany.atlassian.net`)           |
+| `JIRA_EMAIL`     | The email address associated with your Jira account                         |
+| `JIRA_API_TOKEN` | API token generated from [Atlassian account settings](https://id.atlassian.com/manage-profile/security/api-tokens) |
+
+### 3. Register with Claude MCP
+
+```bash
+claude mcp add --scope user jira-mcp node ~/jira-mcp/src/index.js
+```
+
+This registers the server globally for your user so it is available in all Claude Code sessions.
+
+## Usage
+
+Once registered, Claude can fetch any Jira ticket by its issue key. Just ask naturally:
+
+```
+What are the details of ticket PROJ-123?
+```
+
+```
+Show me the description and existing comments on TASK-42.
+```
+
+Claude will call the `get_jira_ticket` tool automatically and return the ticket's summary, description, status, assignee, reporter, priority, labels, components, and comments.
+
+## Available Tool
+
+| Tool               | Description                                      | Parameter                              |
+|--------------------|--------------------------------------------------|----------------------------------------|
+| `get_jira_ticket`  | Fetch a Jira ticket by its ID and return details | `taskId` — issue key e.g. `PROJ-123`  |
+
+## Verify the server is registered
+
+```bash
+claude mcp list
+```
+
+You should see `jira-mcp` in the list of registered MCP servers.
+
+## Remove the server
+
+```bash
+claude mcp remove --scope user jira-mcp
+```
