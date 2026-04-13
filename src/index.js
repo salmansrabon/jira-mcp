@@ -2,7 +2,7 @@ require("dotenv").config();
 const { McpServer } = require("@modelcontextprotocol/sdk/server/mcp.js");
 const { StdioServerTransport } = require("@modelcontextprotocol/sdk/server/stdio.js");
 const { z } = require("zod");
-const { getJiraTicket } = require("./jira");
+const { getJiraTicket, searchJiraTickets, searchJiraByJQL } = require("./jira");
 
 const server = new McpServer({
   name: "jira-mcp",
@@ -17,6 +17,46 @@ server.tool(
   },
   async ({ taskId }) => {
     const result = await getJiraTicket(taskId);
+    return {
+      content: [
+        {
+          type: "text",
+          text: JSON.stringify(result, null, 2),
+        },
+      ],
+    };
+  }
+);
+
+server.tool(
+  "search_jira_tickets",
+  "Search Jira tickets by a natural language requirement or keyword. Returns relevant tickets matching the query.",
+  {
+    query: z.string().describe("A natural language requirement or keyword to search for relevant Jira tickets"),
+    maxResults: z.number().optional().describe("Maximum number of results to return (default: 10)"),
+  },
+  async ({ query, maxResults = 10 }) => {
+    const result = await searchJiraTickets(query, maxResults);
+    return {
+      content: [
+        {
+          type: "text",
+          text: JSON.stringify(result, null, 2),
+        },
+      ],
+    };
+  }
+);
+
+server.tool(
+  "search_jira_by_jql",
+  "Search Jira tickets using a JQL (Jira Query Language) query string. Use this for advanced filtering by status, assignee, project, date, etc.",
+  {
+    jql: z.string().describe("A valid JQL query string, e.g. 'project = MYPROJ AND status = \"In Progress\" ORDER BY updated DESC'"),
+    maxResults: z.number().optional().describe("Maximum number of results to return (default: 10)"),
+  },
+  async ({ jql, maxResults = 10 }) => {
+    const result = await searchJiraByJQL(jql, maxResults);
     return {
       content: [
         {

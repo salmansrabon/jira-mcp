@@ -71,4 +71,73 @@ async function getJiraTicket(taskId) {
   return extractTicket(raw);
 }
 
-module.exports = { getJiraTicket };
+async function searchJiraTickets(query, maxResults = 10) {
+  const url = `${JIRA_BASE_URL}/rest/api/3/issue/picker`;
+
+  const response = await axios.get(url, {
+    headers: {
+      Authorization: getAuthHeader(),
+      Accept: "application/json",
+    },
+    params: {
+      query,
+      currentJQL: `text ~ "${query}" ORDER BY updated DESC`,
+      showSubTasks: true,
+      showSubTaskParent: true,
+    },
+  });
+
+  const sections = response.data.sections ?? [];
+  const issues = sections.flatMap((s) => s.issues ?? []);
+
+  if (issues.length === 0) {
+    return { success: true, total: 0, tickets: [] };
+  }
+
+  // Fetch full details for each matched issue
+  const ticketDetails = await Promise.all(
+    issues.slice(0, maxResults).map(async (issue) => {
+      try {
+        const raw = await fetchJiraTicket(issue.key);
+        return extractTicket(raw).ticket;
+      } catch {
+        return { key: issue.key, summary: issue.summaryText ?? "" };
+      }
+    })
+  );
+
+  return {
+    success: true,
+    total: ticketDetails.length,
+    tickets: ticketDetails,
+  };
+}
+
+async function searchJiraByJQL(jql, maxResults = 10) {
+  const url = `${JIRA_BASE_URL}/rest/api/3/search/jql`;
+
+  const response = await axios.get(url, {
+    headers: {
+      Authorization: getAuthHeader(),
+      Accept: "application/json",
+    },
+    params: {
+      jql,
+      maxResults,
+      fields:
+        "summary,description,status,assignee,reporter,priority,created,updated,project,issuetype,labels,components,comment",
+    },
+  });
+
+  const issues = response.data.issues ?? [];
+
+  const tickets = issues.map((raw) => extractTicket(raw).ticket);
+
+  return {
+    success: true,
+    total: response.data.total ?? tickets.length,
+    tickets,
+  };
+}
+
+module.exports = { getJiraTicket, searchJiraTickets, searchJiraByJQL };
