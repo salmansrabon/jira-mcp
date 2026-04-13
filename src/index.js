@@ -2,7 +2,7 @@ require("dotenv").config();
 const { McpServer } = require("@modelcontextprotocol/sdk/server/mcp.js");
 const { StdioServerTransport } = require("@modelcontextprotocol/sdk/server/stdio.js");
 const { z } = require("zod");
-const { getJiraTicket, searchJiraTickets, searchJiraByJQL } = require("./jira");
+const { getJiraTicket, searchJiraTickets, searchJiraByJQL, findRelevantTickets } = require("./jira");
 
 const server = new McpServer({
   name: "jira-mcp",
@@ -57,6 +57,37 @@ server.tool(
   },
   async ({ jql, maxResults = 10 }) => {
     const result = await searchJiraByJQL(jql, maxResults);
+    return {
+      content: [
+        {
+          type: "text",
+          text: JSON.stringify(result, null, 2),
+        },
+      ],
+    };
+  }
+);
+
+server.tool(
+  "find_relevant_tickets",
+  `Given a natural language requirement or feature description, find the top 5 most relevant Jira tickets ranked by relevance score. Best match is always shown first. Returns ticket details and direct Jira URLs.
+
+IMPORTANT — query intent expansion:
+Before calling this tool, think about how the concept in the requirement might be written differently in a ticket title or description. Use the optional "extraTerms" field to supply alternative phrasings or related technical terms the ticket author might have used instead.
+
+Examples:
+- "pentest" or "security audit" → extraTerms: ["pen test", "penetration test", "vulnerability"]
+- "login" → extraTerms: ["authentication", "auth", "sign in"]
+- "remove" → extraTerms: ["delete", "cleanup", "purge"]
+- "notification" → extraTerms: ["email", "webhook", "alert"]
+
+extraTerms are merged with the extracted terms from the requirement before searching, giving the search a broader and more intent-aware candidate pool.`,
+  {
+    requirement: z.string().describe("A natural language requirement, feature description, or problem statement to find matching Jira tickets for"),
+    extraTerms: z.array(z.string()).optional().describe("Alternative phrasings or related terms the ticket author might have used. Derive these from your understanding of the user's intent — e.g. for 'pentest' add ['pen test', 'penetration test', 'vulnerability']."),
+  },
+  async ({ requirement, extraTerms = [] }) => {
+    const result = await findRelevantTickets(requirement, 5, extraTerms);
     return {
       content: [
         {
