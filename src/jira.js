@@ -66,18 +66,10 @@ function extractTextFromADF(adf) {
   return "";
 }
 
-// Converts plain text into a minimal Atlassian Document Format document
-function textToADF(text) {
-  return {
-    type: "doc",
-    version: 1,
-    content: [
-      {
-        type: "paragraph",
-        content: [{ type: "text", text }],
-      },
-    ],
-  };
+// Converts markdown into Atlassian Document Format so headings, bold, code, lists, etc. render correctly in Jira
+async function textToADF(text) {
+  const { markdownToAdf } = await import("marklassian");
+  return markdownToAdf(text);
 }
 
 async function getJiraTicket(taskId) {
@@ -165,7 +157,7 @@ async function createJiraTicket({ projectKey, issueType, summary, description })
   };
 
   if (description) {
-    fields.description = textToADF(description);
+    fields.description = await textToADF(description);
   }
 
   const response = await axios.post(
@@ -198,7 +190,7 @@ async function updateJiraTicket({ taskId, summary, description }) {
 
   const fields = {};
   if (summary) fields.summary = summary;
-  if (description) fields.description = textToADF(description);
+  if (description) fields.description = await textToADF(description);
 
   await axios.put(
     url,

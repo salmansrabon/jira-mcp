@@ -76,6 +76,8 @@ Claude will call the `get_jira_ticket` tool automatically and return the ticket'
 | `create_jira_ticket`  | Create a new ticket with a summary and optional description    | `projectKey` (optional, falls back to `JIRA_DEFAULT_PROJECT`), `issueType`, `summary`, `description` (optional) |
 | `update_jira_ticket`  | Update an existing ticket's summary and/or description          | `taskId`, `summary` (optional), `description` (optional) — at least one of `summary`/`description` required |
 
+Descriptions passed to `create_jira_ticket` and `update_jira_ticket` support Markdown (headings, bold/italic, code blocks, lists, links, blockquotes, tables, etc.) — it's converted to Jira's native rich-text format so it renders properly instead of as raw Markdown syntax.
+
 ## Verify the server is registered
 
 ```bash
