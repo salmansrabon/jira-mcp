@@ -2,7 +2,7 @@ require("dotenv").config();
 const { McpServer } = require("@modelcontextprotocol/sdk/server/mcp.js");
 const { StdioServerTransport } = require("@modelcontextprotocol/sdk/server/stdio.js");
 const { z } = require("zod");
-const { getJiraTicket, searchJiraTickets, searchJiraByJQL, createJiraTicket } = require("./jira");
+const { getJiraTicket, searchJiraTickets, searchJiraByJQL, createJiraTicket, updateJiraTicket } = require("./jira");
 
 const server = new McpServer({
   name: "jira-mcp",
@@ -79,6 +79,27 @@ server.tool(
   },
   async ({ projectKey, issueType, summary, description }) => {
     const result = await createJiraTicket({ projectKey, issueType, summary, description });
+    return {
+      content: [
+        {
+          type: "text",
+          text: JSON.stringify(result, null, 2),
+        },
+      ],
+    };
+  }
+);
+
+server.tool(
+  "update_jira_ticket",
+  "Update an existing Jira ticket's summary and/or description",
+  {
+    taskId: z.string().describe("The Jira issue key, e.g. TASK-5 or PROJ-123"),
+    summary: z.string().optional().describe("New summary/title for the ticket"),
+    description: z.string().optional().describe("New plain-text description for the ticket"),
+  },
+  async ({ taskId, summary, description }) => {
+    const result = await updateJiraTicket({ taskId, summary, description });
     return {
       content: [
         {

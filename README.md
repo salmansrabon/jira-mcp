@@ -60,6 +60,10 @@ Show me the description and existing comments on TASK-42.
 Create a bug ticket in PROJ about the login button not working on mobile.
 ```
 
+```
+Update PROJ-123's summary to "Fix login redirect bug".
+```
+
 Claude will call the `get_jira_ticket` tool automatically and return the ticket's summary, description, status, assignee, reporter, priority, labels, components, and comments.
 
 ## Available Tools
@@ -70,6 +74,7 @@ Claude will call the `get_jira_ticket` tool automatically and return the ticket'
 | `search_jira_tickets` | Search tickets by natural language/keyword                     | `query`, `maxResults` (optional)                                  |
 | `search_jira_by_jql`  | Search tickets using a JQL query                                | `jql`, `maxResults` (optional)                                    |
 | `create_jira_ticket`  | Create a new ticket with a summary and optional description    | `projectKey` (optional, falls back to `JIRA_DEFAULT_PROJECT`), `issueType`, `summary`, `description` (optional) |
+| `update_jira_ticket`  | Update an existing ticket's summary and/or description          | `taskId`, `summary` (optional), `description` (optional) — at least one of `summary`/`description` required |
 
 ## Verify the server is registered
 

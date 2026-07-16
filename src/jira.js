@@ -189,4 +189,36 @@ async function createJiraTicket({ projectKey, issueType, summary, description })
   };
 }
 
-module.exports = { getJiraTicket, searchJiraTickets, searchJiraByJQL, createJiraTicket };
+async function updateJiraTicket({ taskId, summary, description }) {
+  if (!summary && !description) {
+    throw new Error("At least one of summary or description must be provided");
+  }
+
+  const url = `${JIRA_BASE_URL}/rest/api/3/issue/${taskId}`;
+
+  const fields = {};
+  if (summary) fields.summary = summary;
+  if (description) fields.description = textToADF(description);
+
+  await axios.put(
+    url,
+    { fields },
+    {
+      headers: {
+        Authorization: getAuthHeader(),
+        Accept: "application/json",
+        "Content-Type": "application/json",
+      },
+    }
+  );
+
+  return {
+    success: true,
+    ticket: {
+      key: taskId,
+      url: `${JIRA_BASE_URL}//browse/${taskId}`,
+    },
+  };
+}
+
+module.exports = { getJiraTicket, searchJiraTickets, searchJiraByJQL, createJiraTicket, updateJiraTicket };
