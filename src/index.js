@@ -2,7 +2,7 @@ require("dotenv").config();
 const { McpServer } = require("@modelcontextprotocol/sdk/server/mcp.js");
 const { StdioServerTransport } = require("@modelcontextprotocol/sdk/server/stdio.js");
 const { z } = require("zod");
-const { getJiraTicket, searchJiraTickets, searchJiraByJQL } = require("./jira");
+const { getJiraTicket, searchJiraTickets, searchJiraByJQL, createJiraTicket } = require("./jira");
 
 const server = new McpServer({
   name: "jira-mcp",
@@ -57,6 +57,28 @@ server.tool(
   },
   async ({ jql, maxResults = 10 }) => {
     const result = await searchJiraByJQL(jql, maxResults);
+    return {
+      content: [
+        {
+          type: "text",
+          text: JSON.stringify(result, null, 2),
+        },
+      ],
+    };
+  }
+);
+
+server.tool(
+  "create_jira_ticket",
+  "Create a new Jira ticket in a given project with a summary and optional description",
+  {
+    projectKey: z.string().describe("The Jira project key, e.g. PROJ"),
+    issueType: z.string().describe("The issue type name, e.g. Task, Bug, Story"),
+    summary: z.string().describe("The ticket summary/title"),
+    description: z.string().optional().describe("Plain-text description of the ticket"),
+  },
+  async ({ projectKey, issueType, summary, description }) => {
+    const result = await createJiraTicket({ projectKey, issueType, summary, description });
     return {
       content: [
         {
