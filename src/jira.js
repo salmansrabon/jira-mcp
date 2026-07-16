@@ -1,7 +1,7 @@
 require("dotenv").config();
 const axios = require("axios");
 
-const { JIRA_BASE_URL, JIRA_EMAIL, JIRA_API_TOKEN } = process.env;
+const { JIRA_BASE_URL, JIRA_EMAIL, JIRA_API_TOKEN, JIRA_DEFAULT_PROJECT } = process.env;
 
 function getAuthHeader() {
   const token = Buffer.from(`${JIRA_EMAIL}:${JIRA_API_TOKEN}`).toString("base64");
@@ -156,9 +156,10 @@ async function searchJiraByJQL(jql, maxResults = 10) {
 
 async function createJiraTicket({ projectKey, issueType, summary, description }) {
   const url = `${JIRA_BASE_URL}/rest/api/3/issue`;
+  const resolvedProjectKey = projectKey || JIRA_DEFAULT_PROJECT;
 
   const fields = {
-    project: { key: projectKey },
+    project: { key: resolvedProjectKey },
     issuetype: { name: issueType },
     summary,
   };

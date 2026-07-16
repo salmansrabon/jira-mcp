@@ -72,7 +72,7 @@ server.tool(
   "create_jira_ticket",
   "Create a new Jira ticket in a given project with a summary and optional description",
   {
-    projectKey: z.string().describe("The Jira project key, e.g. PROJ"),
+    projectKey: z.string().optional().describe("The Jira project key, e.g. PROJ. Falls back to JIRA_DEFAULT_PROJECT env var if omitted"),
     issueType: z.string().describe("The issue type name, e.g. Task, Bug, Story"),
     summary: z.string().describe("The ticket summary/title"),
     description: z.string().optional().describe("Plain-text description of the ticket"),

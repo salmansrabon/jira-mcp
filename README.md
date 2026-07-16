@@ -26,13 +26,15 @@ Create a `.env` file in the project root:
 JIRA_BASE_URL=https://your-domain.atlassian.net
 JIRA_EMAIL=your-email@example.com
 JIRA_API_TOKEN=your_jira_api_token
+JIRA_DEFAULT_PROJECT=your_default_project_key
 ```
 
-| Variable         | Description                                                                 |
-|------------------|-----------------------------------------------------------------------------|
-| `JIRA_BASE_URL`  | Your Jira Cloud base URL (e.g. `https://mycompany.atlassian.net`)           |
-| `JIRA_EMAIL`     | The email address associated with your Jira account                         |
-| `JIRA_API_TOKEN` | API token generated from [Atlassian account settings](https://id.atlassian.com/manage-profile/security/api-tokens) |
+| Variable                | Description                                                                 |
+|-------------------------|-----------------------------------------------------------------------------|
+| `JIRA_BASE_URL`         | Your Jira Cloud base URL (e.g. `https://mycompany.atlassian.net`)           |
+| `JIRA_EMAIL`            | The email address associated with your Jira account                         |
+| `JIRA_API_TOKEN`        | API token generated from [Atlassian account settings](https://id.atlassian.com/manage-profile/security/api-tokens) |
+| `JIRA_DEFAULT_PROJECT`  | Optional. Project key used by `create_jira_ticket` when `projectKey` isn't passed |
 
 ### 3. Register with Claude MCP
 
@@ -67,7 +69,7 @@ Claude will call the `get_jira_ticket` tool automatically and return the ticket'
 | `get_jira_ticket`     | Fetch a Jira ticket by its ID and return details               | `taskId` — issue key e.g. `PROJ-123`                              |
 | `search_jira_tickets` | Search tickets by natural language/keyword                     | `query`, `maxResults` (optional)                                  |
 | `search_jira_by_jql`  | Search tickets using a JQL query                                | `jql`, `maxResults` (optional)                                    |
-| `create_jira_ticket`  | Create a new ticket with a summary and optional description    | `projectKey`, `issueType`, `summary`, `description` (optional)    |
+| `create_jira_ticket`  | Create a new ticket with a summary and optional description    | `projectKey` (optional, falls back to `JIRA_DEFAULT_PROJECT`), `issueType`, `summary`, `description` (optional) |
 
 ## Verify the server is registered
 
