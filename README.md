@@ -54,13 +54,20 @@ What are the details of ticket PROJ-123?
 Show me the description and existing comments on TASK-42.
 ```
 
+```
+Create a bug ticket in PROJ about the login button not working on mobile.
+```
+
 Claude will call the `get_jira_ticket` tool automatically and return the ticket's summary, description, status, assignee, reporter, priority, labels, components, and comments.
 
-## Available Tool
+## Available Tools
 
-| Tool               | Description                                      | Parameter                              |
-|--------------------|--------------------------------------------------|----------------------------------------|
-| `get_jira_ticket`  | Fetch a Jira ticket by its ID and return details | `taskId` — issue key e.g. `PROJ-123`  |
+| Tool                  | Description                                                   | Parameters                                                      |
+|-----------------------|-----------------------------------------------------------------|-------------------------------------------------------------------|
+| `get_jira_ticket`     | Fetch a Jira ticket by its ID and return details               | `taskId` — issue key e.g. `PROJ-123`                              |
+| `search_jira_tickets` | Search tickets by natural language/keyword                     | `query`, `maxResults` (optional)                                  |
+| `search_jira_by_jql`  | Search tickets using a JQL query                                | `jql`, `maxResults` (optional)                                    |
+| `create_jira_ticket`  | Create a new ticket with a summary and optional description    | `projectKey`, `issueType`, `summary`, `description` (optional)    |
 
 ## Verify the server is registered
 
