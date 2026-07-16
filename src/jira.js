@@ -66,6 +66,20 @@ function extractTextFromADF(adf) {
   return "";
 }
 
+// Converts plain text into a minimal Atlassian Document Format document
+function textToADF(text) {
+  return {
+    type: "doc",
+    version: 1,
+    content: [
+      {
+        type: "paragraph",
+        content: [{ type: "text", text }],
+      },
+    ],
+  };
+}
+
 async function getJiraTicket(taskId) {
   const raw = await fetchJiraTicket(taskId);
   return extractTicket(raw);
@@ -140,4 +154,38 @@ async function searchJiraByJQL(jql, maxResults = 10) {
   };
 }
 
-module.exports = { getJiraTicket, searchJiraTickets, searchJiraByJQL };
+async function createJiraTicket({ projectKey, issueType, summary, description }) {
+  const url = `${JIRA_BASE_URL}/rest/api/3/issue`;
+
+  const fields = {
+    project: { key: projectKey },
+    issuetype: { name: issueType },
+    summary,
+  };
+
+  if (description) {
+    fields.description = textToADF(description);
+  }
+
+  const response = await axios.post(
+    url,
+    { fields },
+    {
+      headers: {
+        Authorization: getAuthHeader(),
+        Accept: "application/json",
+        "Content-Type": "application/json",
+      },
+    }
+  );
+
+  return {
+    success: true,
+    ticket: {
+      key: response.data.key,
+      url: `${JIRA_BASE_URL}//browse/${response.data.key}`,
+    },
+  };
+}
+
+module.exports = { getJiraTicket, searchJiraTickets, searchJiraByJQL, createJiraTicket };
