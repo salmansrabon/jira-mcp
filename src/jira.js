@@ -1,5 +1,7 @@
 require("dotenv").config();
 const axios = require("axios");
+const fs = require("fs");
+const path = require("path");
 
 const { JIRA_BASE_URL, JIRA_EMAIL, JIRA_API_TOKEN, JIRA_DEFAULT_PROJECT } = process.env;
 
@@ -213,4 +215,58 @@ async function updateJiraTicket({ taskId, summary, description }) {
   };
 }
 
-module.exports = { getJiraTicket, searchJiraTickets, searchJiraByJQL, createJiraTicket, updateJiraTicket };
+async function uploadJiraAttachment({ taskId, filePath, fileName }) {
+  let stat;
+  try {
+    stat = await fs.promises.stat(filePath);
+  } catch (err) {
+    if (err.code === "ENOENT") throw new Error(`File not found: ${filePath}`);
+    throw err;
+  }
+  if (!stat.isFile()) {
+    throw new Error(`Path is not a file: ${filePath}`);
+  }
+
+  const url = `${JIRA_BASE_URL}/rest/api/3/issue/${taskId}/attachments`;
+  const resolvedName = fileName || path.basename(filePath);
+
+  const form = new FormData();
+  form.append("file", new Blob([await fs.promises.readFile(filePath)]), resolvedName);
+
+  const response = await axios.post(url, form, {
+    headers: {
+      Authorization: getAuthHeader(),
+      Accept: "application/json",
+      // Jira rejects multipart uploads without this XSRF opt-out
+      "X-Atlassian-Token": "no-check",
+    },
+    maxBodyLength: Infinity,
+    maxContentLength: Infinity,
+  });
+
+  const uploaded = response.data?.[0] ?? {};
+
+  return {
+    success: true,
+    attachment: {
+      id: uploaded.id,
+      filename: uploaded.filename,
+      size: uploaded.size,
+      mimeType: uploaded.mimeType,
+      url: uploaded.content,
+    },
+    ticket: {
+      key: taskId,
+      url: `${JIRA_BASE_URL}//browse/${taskId}`,
+    },
+  };
+}
+
+module.exports = {
+  getJiraTicket,
+  searchJiraTickets,
+  searchJiraByJQL,
+  createJiraTicket,
+  updateJiraTicket,
+  uploadJiraAttachment,
+};

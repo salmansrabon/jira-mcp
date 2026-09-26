@@ -1,8 +1,16 @@
-require("dotenv").config();
+const path = require("path");
+require("dotenv").config({ path: path.resolve(__dirname, "../.env") });
 const { McpServer } = require("@modelcontextprotocol/sdk/server/mcp.js");
 const { StdioServerTransport } = require("@modelcontextprotocol/sdk/server/stdio.js");
 const { z } = require("zod");
-const { getJiraTicket, searchJiraTickets, searchJiraByJQL, createJiraTicket, updateJiraTicket } = require("./jira");
+const {
+  getJiraTicket,
+  searchJiraTickets,
+  searchJiraByJQL,
+  createJiraTicket,
+  updateJiraTicket,
+  uploadJiraAttachment,
+} = require("./jira");
 
 const server = new McpServer({
   name: "jira-mcp",
@@ -100,6 +108,27 @@ server.tool(
   },
   async ({ taskId, summary, description }) => {
     const result = await updateJiraTicket({ taskId, summary, description });
+    return {
+      content: [
+        {
+          type: "text",
+          text: JSON.stringify(result, null, 2),
+        },
+      ],
+    };
+  }
+);
+
+server.tool(
+  "upload_jira_attachment",
+  "Upload a local file (image, PDF, log, document, etc.) as an attachment to an existing Jira ticket",
+  {
+    taskId: z.string().describe("The Jira issue key, e.g. TASK-5 or PROJ-123"),
+    filePath: z.string().describe("Absolute path to the local file to upload"),
+    fileName: z.string().optional().describe("Name to show in Jira. Defaults to the file's own name"),
+  },
+  async ({ taskId, filePath, fileName }) => {
+    const result = await uploadJiraAttachment({ taskId, filePath, fileName });
     return {
       content: [
         {
